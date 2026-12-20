@@ -64,7 +64,11 @@ select{font:inherit;font-size:16px;color:var(--ink);background:var(--paper);bord
 .mod .n{font-family:"Space Grotesk";color:var(--mut);font-weight:600}
 .meter{height:8px;border-radius:4px;background:var(--line);margin-top:5px;overflow:hidden}
 .meter i{display:block;height:100%;background:var(--acc);border-radius:4px}
-.mod .v{text-align:right;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+.mod .v{text-align:right;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums;font-family:"Space Grotesk",Inter,sans-serif;font-size:18px;font-weight:600}
+.mod .v.good{color:var(--ok)}.mod .v.bad{color:var(--bad)}
+.mod .sub{font-size:13px;color:var(--mut);margin-top:4px}
+.mods .meter{position:relative}
+.mods .meter::after{content:"";position:absolute;left:70%;top:0;bottom:0;width:2px;background:var(--ink);opacity:.45}
 .sec{font-size:20px;margin:0 0 14px}
 .note{border-left:3px solid var(--rule);padding:4px 0 4px 14px;margin:28px 0 0;color:var(--mut);font-size:14px}
 .note b{color:var(--ink);font-weight:600}
@@ -462,7 +466,7 @@ function home(){
 const weak=BANK.filter(isWeak).length;
 const best=S.exams.length?Math.max(...S.exams.map(x=>x.pct)):null;
 const seen=BANK.filter(q=>S.qs[q.id]).length;
-const mods=MODULES.map((n,i)=>{const qs=BANK.filter(q=>q.m===i+1);let r=0,w=0,s=0;qs.forEach(q=>{const t=S.qs[q.id];if(t){r+=t.r;w+=t.w;s++}});const acc=r+w?Math.round(r/(r+w)*100):null;return{i:i+1,n,tot:qs.length,s,acc}});
+const mods=MODULES.map((n,i)=>{const qs=BANK.filter(q=>q.m===i+1);let r=0,s=0;qs.forEach(q=>{const t=S.qs[q.id];if(t&&(t.l===0||t.l===1)){s++;if(t.l===1)r++}});const acc=s?Math.round(r/s*100):null;return{i:i+1,n,tot:qs.length,s,r,acc}});
 return `<div class="stats">
 <div class="stat"><span class="lbl">Best mock exam</span><span class="num">${best===null?"–":best+"%"}</span></div>
 <div class="stat"><span class="lbl">Cards marked known</span><span class="num">${S.known.length}<small style="font-size:16px;color:var(--mut)">/${BANK.length}</small></span></div>
@@ -476,8 +480,9 @@ ${S.cur&&!S.cur.done?`<a class="weak" style="background:var(--warnbg);color:var(
 <a href="#exam"><h3>Mock exam</h3><p>25, 50 or 75 random questions, timed, scored against the 70% pass mark.</p></a>
 </div>
 ${weak?`<a class="weak" href="#practice" data-weak>${svg("practice")}<span>Weak spots: ${weak} question${weak>1?"s":""} to drill (commonly missed, plus any you got wrong). Practice them</span></a>`:""}
-<h2 class="sec">Accuracy by module</h2>
-<div class="mods">${mods.map(m=>`<div class="mod"><span class="n">${String(m.i).padStart(2,"0")}</span><div><div>${esc(m.n)}</div><div class="meter"><i style="width:${m.acc??0}%"></i></div></div><span class="v">${m.acc===null?`0/${m.tot} seen`:`${m.acc}% · ${m.s}/${m.tot}`}</span></div>`).join("")}</div>
+<h2 class="sec">Score by module</h2>
+<p class="lbl" style="margin:-8px 0 14px">Based on your latest answer to each question you've tried. The line on each bar is the 70% pass mark.</p>
+<div class="mods">${mods.map(m=>`<div class="mod"><span class="n">${String(m.i).padStart(2,"0")}</span><div><div>${esc(m.n)}</div><div class="meter"><i style="width:${m.acc??0}%;background:${m.acc===null?"var(--line)":m.acc>=70?"var(--ok)":"var(--bad)"}"></i></div><div class="sub">${m.s?`${m.r} of ${m.s} right${m.tot-m.s?` · ${m.tot-m.s} not tried yet`:" · all tried"}`:`${m.tot} questions, none tried yet`}</div></div><span class="v${m.acc===null?"":m.acc>=70?" good":" bad"}">${m.acc===null?"–":m.acc+"%"}</span></div>`).join("")}</div>
 <p class="note"><b>Answer keys checked.</b> Every answer in both of your quizzes matches the EC-Council courseware. Repeated questions were merged, so each appears once. Questions you missed in either quiz start out in Weak spots. Questions marked n are extra practice written for the modules your quizzes cover least.</p>`}
 
 /* ---------- flashcards ---------- */
@@ -555,7 +560,7 @@ $("#modal").innerHTML=`<div class="modal" id="mbg"><div role="dialog" aria-modal
 $("#mno").onclick=closeModal;$("#myes").onclick=()=>{closeModal();S.cur=null;save();render()};$("#mbg").onclick=e=>{if(e.target.id==="mbg")closeModal()};$("#mno").focus()}
 function closeModal(){$("#modal").innerHTML=""}
 function finish(){const E=S.cur;if(!E||E.done)return;let score=0;const mods={};
-E.items.forEach(x=>{const q=byId[x.id];const ok=x.pick!==null&&x.ord[x.pick]===q.a;if(ok)score++;rec(q.id,ok);const m=mods[q.m]||(mods[q.m]=[0,0]);m[1]++;if(ok)m[0]++});
+E.items.forEach(x=>{const q=byId[x.id];const ok=x.pick!==null&&x.ord[x.pick]===q.a;if(ok)score++;if(x.pick!==null)rec(q.id,ok);const m=mods[q.m]||(mods[q.m]=[0,0]);m[1]++;if(ok)m[0]++});
 E.done=true;E.score=score;E.pct=Math.round(score/E.n*100);E.used=Math.min(Date.now(),E.end)-E.start;E.mods=mods;
 S.exams.push({t:Date.now(),n:E.n,score,pct:E.pct});save();scrollTo(0,0);render()}
 function results(E){
