@@ -147,6 +147,28 @@ footer{max-width:880px;margin:0 auto;padding:0 max(16px,5vw) 24px;font-size:13px
 .res{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}
 .kb{display:none}
 }
+[hidden]{display:none!important}
+.right{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.pchip{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.28);border-radius:99px;padding:5px 14px 5px 5px;min-height:40px;font-weight:500;max-width:220px}
+.pchip:hover{background:rgba(255,255,255,.22)}
+.pchip span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;flex:none;font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:14px;background:var(--rule);color:#fff}
+.who{max-width:520px;margin:8px auto 0}
+.who h2{font-size:clamp(28px,5vw,36px);line-height:1.05;margin-bottom:8px}
+.who>p{color:var(--mut);margin:0 0 22px}
+.plist{display:grid;gap:10px;margin-bottom:22px}
+.prow{display:flex;gap:8px;align-items:center}
+.pbtn{flex:1;display:flex;align-items:center;gap:12px;border:1.5px solid var(--line);background:var(--paper);border-radius:14px;padding:10px 14px;min-height:56px;text-align:left;font-weight:500}
+.pbtn:hover{border-color:var(--acc)}
+.pbtn.cur{border-color:var(--acc);background:var(--soft)}
+.pbtn small{display:block;font-weight:400;font-size:13px;color:var(--mut)}
+.pdel{border:none;background:transparent;color:var(--mut);width:44px;height:44px;border-radius:10px;font-size:18px}
+.pdel:hover{background:var(--badbg);color:var(--bad)}
+.padd{display:flex;gap:10px;flex-wrap:wrap}
+.padd input{flex:1 1 12em;font:inherit;font-size:16px;color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;min-height:46px}
+.padd input:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.err{color:var(--bad);font-size:13px;margin:8px 0 0;min-height:1em}
+@media(max-width:700px){.top{flex-wrap:nowrap;align-items:flex-start}.right{padding-top:2px}.pchip{max-width:140px;padding-right:10px}}
 @media(min-width:701px){body{padding-bottom:0}}
 @media(prefers-reduced-motion:reduce){.card.flip{animation:none}}
 </style>
@@ -155,11 +177,11 @@ footer{max-width:880px;margin:0 auto;padding:0 max(16px,5vw) 24px;font-size:13px
 <header class="band">
 <div class="top">
 <div class="brand"><h1>EHE study deck</h1><p>Ethical Hacking Essentials (112-52) practice: <span id="cnt"></span> questions across 12 modules</p></div>
-<nav class="tabs" id="tabs"></nav>
+<div class="right"><button class="pchip" id="pchip" hidden></button><nav class="tabs" id="tabs"></nav></div>
 </div>
 </header>
 <main id="view"></main>
-<footer>Unofficial study aid, not affiliated with or endorsed by EC-Council. Your progress is saved in this browser only.</footer>
+<footer>Unofficial study aid, not affiliated with or endorsed by EC-Council. Each profile's progress is saved in this browser only.</footer>
 <nav class="bnav" id="bnav"></nav>
 <div id="modal"></div>
 <script>const MODULES=["Information security fundamentals","Ethical hacking fundamentals","Threats and vulnerability assessment","Password cracking","Social engineering","Network-level attacks","Web application attacks","Wireless attacks","Mobile attacks","IoT and OT attacks","Cloud computing threats","Penetration testing fundamentals"];
@@ -415,10 +437,18 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const L="ABCD";
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const byId={};BANK.forEach(q=>byId[q.id]=q);
-const KEY="ehe-deck-v1";
-let S={qs:{},known:[],again:[],exams:[],cur:null};
-try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const KEY="ehe-deck-v1",PK="ehe-deck-profiles";
+const fresh=()=>({qs:{},known:[],again:[],exams:[],cur:null});
+let PR={list:[],active:null},S=fresh();
+try{const r=localStorage.getItem(PK);if(r)PR=Object.assign(PR,JSON.parse(r))}catch(e){}
+const saveP=()=>{try{localStorage.setItem(PK,JSON.stringify(PR))}catch(e){}};
+const pid=()=>"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+try{const old=localStorage.getItem(KEY);if(old&&!PR.list.length){const id=pid();PR={list:[{id,name:"Me"}],active:id};localStorage.setItem(KEY+":"+id,old);localStorage.removeItem(KEY);saveP()}}catch(e){}
+if(PR.active&&!PR.list.some(p=>p.id===PR.active))PR.active=null;
+function loadS(){S=fresh();if(!PR.active)return;try{const r=localStorage.getItem(KEY+":"+PR.active);if(r)S=Object.assign(fresh(),JSON.parse(r))}catch(e){}}
+const save=()=>{if(!PR.active)return;try{localStorage.setItem(KEY+":"+PR.active,JSON.stringify(S))}catch(e){}};
+const me=()=>PR.list.find(p=>p.id===PR.active);
+loadS();
 const rec=(id,ok)=>{const s=S.qs[id]||(S.qs[id]={r:0,w:0});ok?s.r++:s.w++;s.l=ok?1:0};
 const isWeak=q=>{const s=S.qs[q.id];return s&&s.l!==undefined?s.l===0:!!q.miss};
 const modName=m=>`${String(m).padStart(2,"0")} ${MODULES[m-1]}`;
@@ -445,7 +475,7 @@ ${S.cur&&!S.cur.done?`<a class="weak" style="background:var(--warnbg);color:var(
 <a href="#practice"><h3>Practice</h3><p>Multiple choice with instant feedback and an explanation for each answer.</p></a>
 <a href="#exam"><h3>Mock exam</h3><p>25, 50 or 75 random questions, timed, scored against the 70% pass mark.</p></a>
 </div>
-${weak?`<a class="weak" href="#practice" data-weak>${svg("practice")}<span>Weak spots: ${weak} question${weak>1?"s":""} you last got wrong. Practice them</span></a>`:""}
+${weak?`<a class="weak" href="#practice" data-weak>${svg("practice")}<span>Weak spots: ${weak} question${weak>1?"s":""} to drill (commonly missed, plus any you got wrong). Practice them</span></a>`:""}
 <h2 class="sec">Accuracy by module</h2>
 <div class="mods">${mods.map(m=>`<div class="mod"><span class="n">${String(m.i).padStart(2,"0")}</span><div><div>${esc(m.n)}</div><div class="meter"><i style="width:${m.acc??0}%"></i></div></div><span class="v">${m.acc===null?`0/${m.tot} seen`:`${m.acc}% · ${m.s}/${m.tot}`}</span></div>`).join("")}</div>
 <p class="note"><b>Answer keys checked.</b> Every answer in both of your quizzes matches the EC-Council courseware. Repeated questions were merged, so each appears once. Questions you missed in either quiz start out in Weak spots. Questions marked n are extra practice written for the modules your quizzes cover least.</p>`}
@@ -540,13 +570,36 @@ return `<div class="res"><svg class="ring" viewBox="0 0 150 150" role="img" aria
 function ePick(i){const E=S.cur;E.items[E.i].pick=i;save();render()}
 function eGo(i){const E=S.cur;if(i<0||i>=E.n)return;E.i=i;save();render()}
 
+/* ---------- profiles ---------- */
+const ini=n=>esc((n.trim()[0]||"?").toUpperCase());
+const pinfo=id=>{let d=null;try{d=JSON.parse(localStorage.getItem(KEY+":"+id)||"null")}catch(e){}if(!d)return"New";const b=d.exams&&d.exams.length?Math.max(...d.exams.map(x=>x.pct)):null;const k=d.known?d.known.length:0;return `${k} card${k===1?"":"s"} known${b===null?"":` · best mock ${b}%`}`};
+function resetViews(){C={f:"all",deck:[],i:0,flip:false,ords:{}};P={f:"all",queue:[],i:0,ord:null,pick:null,right:0,done:0};N=75}
+function useProfile(id){PR.active=id;saveP();loadS();resetViews();closeModal();if(S.cur&&!S.cur.done&&Date.now()>S.cur.end)finish();location.hash="#home";render();scrollTo(0,0)}
+function addProfile(inp,err){const name=inp.value.trim().replace(/\s+/g," ").slice(0,30);
+if(!name){err.textContent="Enter a name first.";inp.focus();return}
+if(PR.list.some(p=>p.name.toLowerCase()===name.toLowerCase())){err.textContent="That name is taken on this device. Pick it from the list, or use another name.";inp.focus();return}
+const id=pid();PR.list.push({id,name});useProfile(id)}
+function delProfile(id){const p=PR.list.find(x=>x.id===id);if(!p)return;
+$("#modal").innerHTML=`<div class="modal" id="mbg"><div role="dialog" aria-modal="true" aria-labelledby="mt"><h3 id="mt">Delete ${esc(p.name)}'s profile?</h3><p style="margin:0 0 18px;color:var(--mut)">This permanently erases their flashcard marks, weak spots and exam history on this device.</p><div class="row"><button class="btn" id="mno">Cancel</button><span class="sp"></span><button class="btn pri" id="myes" style="background:var(--bad);border-color:var(--bad)">Delete profile</button></div></div></div>`;
+$("#mno").onclick=closeModal;$("#mbg").onclick=e=>{if(e.target.id==="mbg")closeModal()};
+$("#myes").onclick=()=>{PR.list=PR.list.filter(x=>x.id!==id);try{localStorage.removeItem(KEY+":"+id)}catch(e){}if(PR.active===id){PR.active=null;loadS();resetViews()}saveP();closeModal();render()};$("#mno").focus()}
+const plistHTML=()=>PR.list.map(p=>`<div class="prow"><button class="pbtn${p.id===PR.active?" cur":""}" data-p="${p.id}"><span class="av">${ini(p.name)}</span><span>${esc(p.name)}${p.id===PR.active?" (you)":""}<small>${esc(pinfo(p.id))}</small></span></button><button class="pdel" data-pdel="${p.id}" aria-label="Delete ${esc(p.name)}">✕</button></div>`).join("");
+const addHTML=id=>`<form class="padd" id="${id}"><input id="${id}-n" maxlength="30" placeholder="${PR.list.length?"New person's name":"Your name"}" autocomplete="off" aria-label="Name"><button class="btn pri" type="submit">${PR.list.length?"Add and switch":"Start studying"}</button></form><p class="err" id="${id}-e" role="alert"></p>`;
+function bindPlist(root){root.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>useProfile(b.dataset.p));root.querySelectorAll("[data-pdel]").forEach(b=>b.onclick=()=>delProfile(b.dataset.pdel));
+root.querySelectorAll("form.padd").forEach(f=>{const inp=f.querySelector("input"),err=root.querySelector("#"+f.id+"-e");inp.oninput=()=>{err.textContent=""};f.onsubmit=e=>{e.preventDefault();addProfile(inp,err)}})}
+function who(){return `<div class="who"><h2>Who's studying?</h2><p>Each person gets their own flashcards, weak spots and mock exam history. Progress stays in this browser.</p>${PR.list.length?`<div class="plist">${plistHTML()}</div>`:""}${addHTML("pa")}</div>`}
+function askProfile(){$("#modal").innerHTML=`<div class="modal" id="mbg"><div role="dialog" aria-modal="true" aria-labelledby="mt"><h3 id="mt">Switch profile</h3><div class="plist" style="margin-top:12px">${plistHTML()}</div>${addHTML("pm")}<div class="row" style="margin-top:6px"><span class="sp"></span><button class="btn" id="mno">Close</button></div></div></div>`;
+const m=$("#modal");bindPlist(m);$("#mno").onclick=closeModal;$("#mbg").onclick=e=>{if(e.target.id==="mbg")closeModal()};$("#mno").focus()}
+
 /* ---------- shell ---------- */
 let view="home",tick=null;
 function render(){
-const h=location.hash.slice(1);view=NAV.some(n=>n[0]===h)?h:"home";
+const h=location.hash.slice(1);view=!PR.active?"who":NAV.some(n=>n[0]===h)?h:"home";
 const nav=NAV.map(([k,t])=>`<a href="#${k}" class="${k===view?"on":""}" ${k===view?'aria-current="page"':""}>${svg(k)}<span>${t}</span></a>`).join("");
-$("#tabs").innerHTML=nav;$("#bnav").innerHTML=nav;
-$("#view").innerHTML=view==="cards"?cards():view==="practice"?practice():view==="exam"?exam():home();
+$("#tabs").innerHTML=PR.active?nav:"";$("#bnav").innerHTML=PR.active?nav:"";$("#bnav").hidden=!PR.active;
+const p=me(),chip=$("#pchip");chip.hidden=!p;if(p){chip.innerHTML=`<span class="av">${ini(p.name)}</span><span>${esc(p.name)}</span>`;chip.setAttribute("aria-label",`Profile: ${p.name}. Switch profile`)}
+$("#view").innerHTML=view==="who"?who():view==="cards"?cards():view==="practice"?practice():view==="exam"?exam():home();
+if(view==="who")bindPlist($("#view"));
 bind();
 clearInterval(tick);
 if(view==="exam"&&S.cur&&!S.cur.done){tick=setInterval(()=>{const t=$("#timer");const left=S.cur.end-Date.now();if(left<=0){clearInterval(tick);finish();return}if(t){t.textContent=fmt(left);t.classList.toggle("low",left<300000)}},1000)}
@@ -571,13 +624,14 @@ on("#eagain",()=>{S.cur=null;save();render()});
 }
 document.addEventListener("keydown",e=>{
 if($("#modal").innerHTML){if(e.key==="Escape")closeModal();return}
-if(e.target.tagName==="SELECT"||e.ctrlKey||e.metaKey||e.altKey)return;
+if(!PR.active||e.target.tagName==="SELECT"||e.target.tagName==="INPUT"||e.ctrlKey||e.metaKey||e.altKey)return;
 const k=e.key.toLowerCase();const n="1234".indexOf(k)>-1?"1234".indexOf(k):"abcd".indexOf(k);
 if(view==="cards"&&C.deck.length){if(k===" "){e.preventDefault();C.flip=!C.flip;render()}else if(k==="arrowright")cMove(1);else if(k==="arrowleft")cMove(-1);else if(k==="1")cMark(false);else if(k==="2")cMark(true)}
 else if(view==="practice"&&P.queue.length){if(n>-1&&P.pick===null)pPick(n);else if(k==="enter"&&P.pick!==null){e.preventDefault();P.i++;pNext();render()}}
 else if(view==="exam"&&S.cur&&!S.cur.done){if(n>-1)ePick(n);else if(k==="arrowright")eGo(S.cur.i+1);else if(k==="arrowleft")eGo(S.cur.i-1);else if(k==="f"){const it=S.cur.items[S.cur.i];it.flag=!it.flag;save();render()}}
 });
 addEventListener("hashchange",()=>{render();scrollTo(0,0)});
+$("#pchip").onclick=askProfile;
 if(S.cur&&!S.cur.done&&Date.now()>S.cur.end)finish();
 render();
 }
